@@ -52,8 +52,10 @@ NEEDED = {
     "site_id_l": [r"ab_g_dyn__design_site", r"ab_g_stc__site$",
                   r"design_site", r"__site$"],
     "household.income": [r"ab_g_dyn__cohort_income__hhold__3lvl", r"income"],
-    # Measured only at ses-00S: static concept, carried forward to all sessions.
-    "high.educ": [r"ab_p_screen__edu_001", r"educ"],
+    # Primary: dynamic per-session caregiver education (1-5, ~99% coverage at
+    # ses-02A). Fallback: ab_p_screen__edu_001 (ses-00S only, ~16% coverage --
+    # carried forward if ever selected; too sparse to be primary).
+    "high.educ": [r"ab_g_dyn__cohort_edu__cgs", r"ab_p_screen__edu_001", r"educ"],
     "genetic_zygosity_status_1": [r"gn_y_genrel_zyg__01", r"zygos"],
 }
 
@@ -66,7 +68,7 @@ DEAP variables needed (translate these; exact 7.0 column names wanted):
   5. ab_g_dyn__design_site / ab_g_stc__site          -> site_id_l (exists)
   6. ab_g_stc__design_id__fam                        -> FID   (exists)
   7. ab_g_dyn__cohort_income__hhold__3lvl            -> household.income  (provided)
-  8. ab_p_screen__edu_001 (ses-00S only, carried fwd)-> high.educ         (provided)
+  8. ab_g_dyn__cohort_edu__cgs (1-5, per-session)    -> high.educ         (provided; fallback ab_p_screen__edu_001)
   9. gn_y_genrel_zyg__01                             -> genetic_zygosity_status_1 (provided)
  10. family/household ID for twin pairing            -> rel_group_id      (TRANSLATE; optional)
 Any session-varying file is fine (discovery scans every TSV header under the
