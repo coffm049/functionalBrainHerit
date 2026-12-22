@@ -7,8 +7,17 @@ from tqdm import tqdm
 N_REGIONS = 352
 N_EDGES = N_REGIONS * (N_REGIONS - 1) // 2
 
-FILES = "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconn.files"
-OUT = "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns.parquet"
+SESSION = os.environ.get("SESSION", "ses-00A")
+FILES = os.environ.get(
+    "FILES",
+    "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconn.files",
+)
+OUT = os.environ.get(
+    "OUT",
+    "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns.parquet"
+    if SESSION == "ses-00A"
+    else f"/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns_{SESSION}.parquet",
+)
 
 
 def normalize_id(s):
@@ -33,6 +42,19 @@ def main():
 
     if not paths:
         raise SystemExit(f"No files found in {FILES}")
+
+    # Session lives only in the path (.../ses-02A/func/sub-<id>_ses-02A_...);
+    # the parquet IID below is session-less by design. Filter BEFORE dedupe,
+    # or the first file per subject silently wins across sessions.
+    tok = f"_{SESSION}_"
+    n_ses = sum(1 for p in paths if tok in p or f"/{SESSION}/" in p)
+    paths = [p for p in paths if tok in p or f"/{SESSION}/" in p]
+    print(f"SESSION={SESSION}: kept {len(paths)} of {n_ses} matching-token paths")
+    if not paths:
+        raise SystemExit(
+            f"No paths for {SESSION} in {FILES}. For Gordon, regenerate the "
+            f"list with compilePcons.SLURM (it greps the session token)."
+        )
 
     rows = pd.DataFrame({
         "path": paths,

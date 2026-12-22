@@ -7,8 +7,17 @@ from tqdm import tqdm
 N_REGIONS = 80
 N_EDGES = N_REGIONS * (N_REGIONS - 1) // 2
 
-FILES = "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/proba.files"
-OUT = "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/probaConns.parquet"
+SESSION = os.environ.get("SESSION", "ses-00A")
+FILES = os.environ.get(
+    "FILES",
+    "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/proba.files",
+)
+OUT = os.environ.get(
+    "OUT",
+    "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/probaConns.parquet"
+    if SESSION == "ses-00A"
+    else f"/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/probaConns_{SESSION}.parquet",
+)
 
 
 def normalize_id(s):
@@ -33,6 +42,19 @@ def main():
 
     if not paths:
         raise SystemExit(f"No files found in {FILES}")
+
+    # Session lives only in the path; parquet IID is session-less by design.
+    # Filter BEFORE dedupe, or the first file per subject silently wins.
+    tok = f"_{SESSION}_"
+    n_ses = sum(1 for p in paths if tok in p or f"/{SESSION}/" in p)
+    paths = [p for p in paths if tok in p or f"/{SESSION}/" in p]
+    print(f"SESSION={SESSION}: kept {len(paths)} of {n_ses} matching-token paths")
+    if not paths:
+        raise SystemExit(
+            f"No paths for {SESSION} in {FILES}. NOTE: threshold_template_maps "
+            f"only exist for the baseline session, so probaConns per-session "
+            f"compiles are expected to fail until later-year maps are produced."
+        )
 
     rows = pd.DataFrame({
         "path": paths,

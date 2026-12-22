@@ -8,4 +8,4 @@ cd ~/software/MASH
 source /users/4/coffm049/miniconda3/etc/profile.d/conda.sh
 conda activate MASH
 
-MASH --argfile "$WORKINGDIRECTORY/temp/${METHOD}.${KIND}.${SLURM_ARRAY_TASK_ID}.json"
+MASH --argfile "$WORKINGDIRECTORY/${CONFIGDIR:-temp}/${METHOD}.${KIND}.${SLURM_ARRAY_TASK_ID}.json"

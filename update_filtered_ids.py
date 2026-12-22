@@ -24,10 +24,13 @@ import pyarrow.parquet as pq
 import pandas as pd
 
 P = "/projects/standard/rando149/coffm049"
-IDS = f"{P}/filtered_ids.tsv"
-BROAD = f"{P}/filtered_ids_broad.tsv"
-GORDON = f"{P}/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns.parquet"
-PROBA = f"{P}/ABCD/Workflow/02_Phenotypes/FCsTopo/probaConns.parquet"
+# Per-session pools: SESSION=ses-02A GORDON=.../pconns_ses-02A.parquet IDS=.../filtered_ids_ses-02A.tsv
+# (baseline defaults unchanged when SESSION is unset).
+SESSION = os.environ.get("SESSION", "ses-00A")
+IDS = os.environ.get("IDS", f"{P}/filtered_ids.tsv" if SESSION == "ses-00A" else f"{P}/filtered_ids_{SESSION}.tsv")
+BROAD = os.environ.get("BROAD", f"{P}/filtered_ids_broad.tsv" if SESSION == "ses-00A" else f"{P}/filtered_ids_broad_{SESSION}.tsv")
+GORDON = os.environ.get("GORDON", f"{P}/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns.parquet" if SESSION == "ses-00A" else f"{P}/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns_{SESSION}.parquet")
+PROBA = os.environ.get("PROBA", f"{P}/ABCD/Workflow/02_Phenotypes/FCsTopo/probaConns.parquet")
 
 # Every SNP config reads either the full or the no_rels GRM and passes this
 # pool as "ids", so a subject must be in both id files to be usable anywhere.

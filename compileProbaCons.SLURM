@@ -17,8 +17,18 @@ conda activate MASH
 # has 5,552 subjects and gordon has 10,123, and it is what caps the shared
 # filtered_ids pool. Run summary/01_find_probaconns.sh to see whether other
 # groups hold *10*.pconn.nii files that were never listed.
-find /projects/standard/feczk001/shared/projects/ABCD/threshold_template_maps/data/group1_10minonly_FD0p2 -name "*10*.pconn.nii" > "$FCSTOPO/proba.files"
-find /projects/standard/feczk001/shared/projects/ABCD/threshold_template_maps/data/group2_10minonly_FD0p2 -name "*10*.pconn.nii" >> "$FCSTOPO/proba.files"
+SESSION=${SESSION:-ses-00A}
+export SESSION
 
-python compileProbaCons.py
+# NOTE: threshold_template_maps currently only exist for the baseline session;
+# SESSION!=ses-00A will match nothing here and fail loudly rather than
+# silently compiling another session's files.
+find /projects/standard/feczk001/shared/projects/ABCD/threshold_template_maps/data/group1_10minonly_FD0p2 -name "*10*.pconn.nii" > "$FCSTOPO/proba.files.${SESSION}"
+find /projects/standard/feczk001/shared/projects/ABCD/threshold_template_maps/data/group2_10minonly_FD0p2 -name "*10*.pconn.nii" >> "$FCSTOPO/proba.files.${SESSION}"
+grep "_${SESSION}_" "$FCSTOPO/proba.files.${SESSION}" > "$FCSTOPO/proba.files.${SESSION}.ses" \
+  || { echo "ERROR: no ${SESSION} files in threshold_template_maps (baseline-only source)"; exit 1; }
+mv "$FCSTOPO/proba.files.${SESSION}.ses" "$FCSTOPO/proba.files.${SESSION}"
+echo "SESSION=${SESSION}: $(wc -l < "$FCSTOPO/proba.files.${SESSION}") files"
+
+FILES="$FCSTOPO/proba.files.${SESSION}" python compileProbaCons.py
 #python filterProbaconns.py

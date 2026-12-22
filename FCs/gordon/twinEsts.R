@@ -34,7 +34,16 @@ filtered_ids <- read_table("/projects/standard/rando149/coffm049/ABCD/Results/ID
 IDs <- read_table("/projects/standard/rando149/coffm049/ABCD/Results/IDs/IDs.txt",
                   col_names = c("FID", "IID"))
 
-covars <- read_csv("/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/Covars2.csv", show_col_types = FALSE) %>%
+SESSION <- Sys.getenv("SESSION", "ses-00A")
+COVARS_CSV <- Sys.getenv("COVARS_CSV", if (SESSION == "ses-00A")
+  "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/Covars2.csv"
+  else paste0("/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/Covars2_", SESSION, ".csv"))
+PHENO_PARQUET <- Sys.getenv("PHENO_PARQUET", if (SESSION == "ses-00A")
+  "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns.parquet"
+  else paste0("/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns_", SESSION, ".parquet"))
+OUT_RDS <- Sys.getenv("OUT_RDS", "")
+
+covars <- read_csv(COVARS_CSV, show_col_types = FALSE) %>%
   select(FID, IID, age, female, site_id_l, household.income, high.educ, genetic_zygosity_status_1) %>%
   mutate(zyg = case_when(
     grepl("mono", genetic_zygosity_status_1, ignore.case = TRUE) ~ "MZ",
@@ -61,7 +70,7 @@ for (phenoName in phenoNames) {
   
   # Read ONLY this phenotype column + IID
   pheno <- read_parquet(
-    "/projects/standard/rando149/coffm049/ABCD/Workflow/02_Phenotypes/FCsTopo/pconns.parquet",
+    PHENO_PARQUET,
     col_select = c("IID", phenoName)
   ) %>% distinct(IID, .keep_all = TRUE) %>%
     inner_join(filtered_ids, by = "IID")
@@ -96,7 +105,10 @@ for (phenoName in phenoNames) {
 
 # 3) Combine and save
 out_df <- bind_rows(results)
-out <- paste0("/users/4/coffm049/papers/functionalBrainHerit/results/FCs/gordon/herit_", iteration, ".Rds")
+out <- if (nzchar(OUT_RDS)) OUT_RDS else paste0(
+  "/users/4/coffm049/papers/functionalBrainHerit/results/FCs/gordon/",
+  if (SESSION == "ses-00A") "" else paste0(SESSION, "/"),
+  "herit_", iteration, ".Rds")
 dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
 saveRDS(out_df, out)
 cat("Saved ", out, "\n")

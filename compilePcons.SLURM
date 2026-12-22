@@ -13,7 +13,13 @@ cd "$REPO"
 source /users/4/coffm049/miniconda3/etc/profile.d/conda.sh
 conda activate MASH
 
-find "$SRC" -name "*atlas-Gordon2014FreeSurferSubcortical*thresh-fd0p2mm_censor-10min*conndata-network_connectivity.pconn.nii" > "$FCSTOPO/pconn.files"
+SESSION=${SESSION:-ses-00A}
+export SESSION
 
-python compilePcons.py
+find "$SRC" -name "*atlas-Gordon2014FreeSurferSubcortical*thresh-fd0p2mm_censor-10min*conndata-network_connectivity.pconn.nii" \
+  | grep "_${SESSION}_" > "$FCSTOPO/pconn.files.${SESSION}"
+echo "SESSION=${SESSION}: $(wc -l < "$FCSTOPO/pconn.files.${SESSION}") files"
+test -s "$FCSTOPO/pconn.files.${SESSION}" || { echo "ERROR: no ${SESSION} Gordon files found under $SRC"; exit 1; }
+
+FILES="$FCSTOPO/pconn.files.${SESSION}" python compilePcons.py
 #python filterPconns.py
