@@ -46,8 +46,8 @@ OUT_RDS <- Sys.getenv("OUT_RDS", "")
 covars <- read_csv(COVARS_CSV, show_col_types = FALSE) %>%
   select(FID, IID, age, female, site_id_l, household.income, high.educ, genetic_zygosity_status_1) %>%
   mutate(zyg = case_when(
-    grepl("mono", genetic_zygosity_status_1, ignore.case = TRUE) ~ "MZ",
-    grepl("di",   genetic_zygosity_status_1, ignore.case = TRUE) ~ "DZ",
+    grepl("mono", genetic_zygosity_status_1, ignore.case = TRUE) | genetic_zygosity_status_1 == "MZ" ~ "MZ",
+    grepl("di",   genetic_zygosity_status_1, ignore.case = TRUE) | genetic_zygosity_status_1 == "DZ" ~ "DZ",
     .default = NA
   )) %>%
   select(-genetic_zygosity_status_1) %>%
