@@ -98,8 +98,12 @@ def read_ids(path):
 
 
 def main():
-    if not os.path.isfile(IDS):
-        raise FileNotFoundError(f"Missing {IDS}")
+    # Missing IDS = first build for this pool (e.g. a new session's
+    # filtered_ids_<ses>.tsv). Treat the current pool as empty; the pool is
+    # recomputed from the GRMs below either way, and nothing is backed up.
+    ids_exist = os.path.isfile(IDS)
+    if not ids_exist:
+        print(f"note: {IDS} does not exist yet -- building pool from scratch")
     for f in (GORDON, PROBA):
         if not os.path.isfile(f):
             raise FileNotFoundError(f"Missing {f}")
@@ -107,7 +111,8 @@ def main():
         if not os.path.isfile(f):
             raise FileNotFoundError(f"Missing GRM id file {f}")
 
-    cur = read_ids(IDS)
+    cur = read_ids(IDS) if ids_exist else pd.DataFrame(
+        {"FID": pd.Series(dtype=str), "IID": pd.Series(dtype=str)})
     cur_ids = set(cur.IID)
     gordon_ids = parquet_iids(GORDON)
     proba_ids = parquet_iids(PROBA)
