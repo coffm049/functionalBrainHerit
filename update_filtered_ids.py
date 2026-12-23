@@ -104,9 +104,17 @@ def main():
     ids_exist = os.path.isfile(IDS)
     if not ids_exist:
         print(f"note: {IDS} does not exist yet -- building pool from scratch")
-    for f in (GORDON, PROBA):
-        if not os.path.isfile(f):
-            raise FileNotFoundError(f"Missing {f}")
+    if not os.path.isfile(GORDON):
+        raise FileNotFoundError(f"Missing {GORDON}")
+    # Proba is baseline-only (no later-year template maps). For non-baseline
+    # Gordon pools it must not gate the build: warn and drop it from the
+    # intersection instead of failing.
+    proba_missing = not os.path.isfile(PROBA)
+    if proba_missing:
+        msg = f"Missing {PROBA}"
+        if SESSION == "ses-00A":
+            raise FileNotFoundError(msg)
+        print(f"note: {msg} -- continuing without proba constraint (SESSION={SESSION})")
     for f in (GRM_NO_RELS, GRM_FULL):
         if not os.path.isfile(f):
             raise FileNotFoundError(f"Missing GRM id file {f}")
@@ -115,7 +123,7 @@ def main():
         {"FID": pd.Series(dtype=str), "IID": pd.Series(dtype=str)})
     cur_ids = set(cur.IID)
     gordon_ids = parquet_iids(GORDON)
-    proba_ids = parquet_iids(PROBA)
+    proba_ids = set() if proba_missing else parquet_iids(PROBA)
     grm_no_rels_df = read_ids(GRM_NO_RELS)
     grm_full_df = read_ids(GRM_FULL)
     grm_no_rels = set(grm_no_rels_df.IID)
@@ -126,7 +134,7 @@ def main():
     # atlases. Base is the GRM rather than the previous pool so the set is
     # recomputed correctly instead of only ever shrinking.
     grm = grm_no_rels_df
-    usable = grm_full & gordon_ids & proba_ids
+    usable = grm_full & gordon_ids & (proba_ids if not proba_missing else grm_full)
     pool = grm[grm.IID.isin(usable)].copy()
     if pool.empty:
         raise ValueError(
