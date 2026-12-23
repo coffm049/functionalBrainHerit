@@ -106,15 +106,18 @@ def main():
         print(f"note: {IDS} does not exist yet -- building pool from scratch")
     if not os.path.isfile(GORDON):
         raise FileNotFoundError(f"Missing {GORDON}")
-    # Proba is baseline-only (no later-year template maps). For non-baseline
-    # Gordon pools it must not gate the build: warn and drop it from the
-    # intersection instead of failing.
+    # Proba is baseline-only (no later-year template maps coexist with these
+    # sessions), and later-session analyses are Gordon-only: for SESSION !=
+    # ses-00A proba never gates the pool (requiring baseline-proba membership
+    # cost ~46% of the ses-02A pool: 3,621 -> 1,971). Baseline keeps the
+    # 4-way shared pool so atlas/method comparisons stay on identical subjects.
+    proba_constrained = SESSION == "ses-00A"
     proba_missing = not os.path.isfile(PROBA)
-    if proba_missing:
-        msg = f"Missing {PROBA}"
-        if SESSION == "ses-00A":
-            raise FileNotFoundError(msg)
-        print(f"note: {msg} -- continuing without proba constraint (SESSION={SESSION})")
+    if proba_missing and proba_constrained:
+        raise FileNotFoundError(f"Missing {PROBA}")
+    if not proba_constrained:
+        print(f"note: SESSION={SESSION} -- proba constraint dropped "
+              f"(Gordon-only pool; proba present: {not proba_missing})")
     for f in (GRM_NO_RELS, GRM_FULL):
         if not os.path.isfile(f):
             raise FileNotFoundError(f"Missing GRM id file {f}")
@@ -134,7 +137,7 @@ def main():
     # atlases. Base is the GRM rather than the previous pool so the set is
     # recomputed correctly instead of only ever shrinking.
     grm = grm_no_rels_df
-    usable = grm_full & gordon_ids & (proba_ids if not proba_missing else grm_full)
+    usable = grm_full & gordon_ids & (proba_ids if proba_constrained else grm_full)
     pool = grm[grm.IID.isin(usable)].copy()
     if pool.empty:
         raise ValueError(
